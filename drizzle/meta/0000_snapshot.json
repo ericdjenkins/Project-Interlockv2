@@ -1,7 +1,7 @@
 {
-  "version": "6",
-  "dialect": "sqlite",
-  "id": "69bfa07e-3510-48d2-8f22-219f7f415c95",
+  "version": "5",
+  "dialect": "mysql",
+  "id": "50ac23d3-18c3-4114-acf9-af334f970081",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "interest_submissions": {
@@ -9,8 +9,8 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "integer",
-          "primaryKey": true,
+          "type": "bigint unsigned",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": true
         },
@@ -41,7 +41,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "''"
+          "default": "('')"
         },
         "involvement": {
           "name": "involvement",
@@ -52,28 +52,35 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "text",
+          "type": "datetime",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "CURRENT_TIMESTAMP"
+          "default": "(UTC_TIMESTAMP())"
         }
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "interest_submissions_id": {
+          "name": "interest_submissions_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraint": {}
     }
   },
   "views": {},
-  "enums": {},
   "_meta": {
     "schemas": {},
     "tables": {},
     "columns": {}
   },
   "internal": {
+    "tables": {},
     "indexes": {}
   }
 }

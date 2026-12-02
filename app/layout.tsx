@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
+const geistSans = localFont({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  src: "./fonts/geist-latin.woff2",
+  weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
 });
 
 export const metadata: Metadata = {
   title: "Project Interlock | Greater Boston 2027 Pilot",
   description:
     "Project Interlock is designing a 2027 Greater Boston pilot connecting Black and Latino students with engineering education, AI learning, mentors, paid experience, and career pathways.",
-  metadataBase: new URL("https://project-interlock.ericdjenkins.chatgpt.site"),
+  metadataBase: new URL("https://projectinterlock.org"),
   openGraph: {
     title: "Project Interlock | Greater Boston 2027 Pilot",
     description: "Learn, Support, Mentor, Experience, Launch: a connected engineering and AI pathway for Black and Latino students.",
-    url: "https://project-interlock.ericdjenkins.chatgpt.site",
+    url: "https://projectinterlock.org",
     siteName: "Project Interlock",
     type: "website",
   },

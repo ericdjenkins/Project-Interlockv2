@@ -1,19 +1,22 @@
-import { drizzle } from "drizzle-orm/d1";
+import { drizzle } from "drizzle-orm/mysql2";
+import { createPool } from "mysql2/promise";
+import { databaseCredentials } from "./config.mjs";
 import * as schema from "./schema";
 
-declare global {
-  // Set by the Worker entry for each request before Vinext handles the route.
-  // The Site has one DB binding, so concurrent requests share the same object.
-  var __PROJECT_INTERLOCK_DB__: D1Database | undefined;
+function connect() {
+  const pool = createPool({
+    ...databaseCredentials(),
+    charset: "utf8mb4",
+    connectionLimit: 5,
+    queueLimit: 20,
+  });
+
+  return drizzle({ client: pool, schema, mode: "default" });
 }
 
-export function getDb() {
-  const database = globalThis.__PROJECT_INTERLOCK_DB__;
-  if (!database) {
-    throw new Error(
-      "Cloudflare D1 binding `DB` is unavailable. Set the `d1` field in .openai/hosting.json to `DB` or let your control plane inject the real binding values before using the database."
-    );
-  }
+let database: ReturnType<typeof connect> | undefined;
 
-  return drizzle(database, { schema });
+export function getDb() {
+  database ??= connect();
+  return database;
 }

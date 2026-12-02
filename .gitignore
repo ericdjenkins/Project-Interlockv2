@@ -36,7 +36,11 @@ yarn-error.log*
 # typescript
 next-env.d.ts
 /dist/
-/.wrangler/
 /.sites-runtime/
 /outputs/
 /work/
+
+# Database exports and TypeScript cache
+*.d1-export.sql
+*.tsbuildinfo
+!.env.example

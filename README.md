@@ -1,108 +1,36 @@
-# vinext-starter
+# Project Interlock
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+The Next.js application in `app/` serves the 2027 pilot website and the interest-list API. The Node.js server renders the pages and serves images from `public/` and locally bundled fonts. The five legacy HTML pages at the repository root continue to serve the GitHub Pages site.
 
-## Prerequisites
+## Hostinger deployment
 
-- Node.js `>=22.13.0`
-- Linux with `flock`, `curl`, and GNU `timeout`
+Import `ericdjenkins/Project-Interlockv2`, branch `main`, as a **Node.js Web App**. Use the Next.js preset, the repository root, npm, and Node 22.13+ or 24. Install with `npm ci`, build with `npm run build`, and start with `npm start`. The server uses Hostinger's `PORT` when supplied. The Next.js build output is `.next`.
 
-## Sites Lifecycle
+Create a MySQL database in hPanel. Set `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in the app's runtime environment. Use the full database name and username, including the Hostinger account prefix. `DB_HOST` and `DB_PORT` default to `127.0.0.1` and `3306`. See [Hostinger's MySQL setup](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/).
 
-The Sites lifecycle CLI runs the locked dependency install before returning this checkout. Edit the source under `app/`, then checkpoint when a coherent milestone is ready to inspect or share. The remote Sites builder runs `npm run build` against the pushed commit. Do not repeat install or build as a normal pre-checkpoint step.
+From the app directory with those variables available, run `npm run db:migrate`. For a local or SSH shell, you can copy `.env.example` to `.env.local` and set the values there. Keep credentials outside Git. The pages can build and load before database setup. The interest form saves submissions once the schema and runtime credentials are in place.
 
-This starter does not use `wrangler.jsonc`.
+### Carry over the existing interest list
 
-`install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
+1. Pause writes to the old interest form before the final export. Keep the new form closed to submissions until the import finishes.
+2. In the environment that manages the old D1 database, export the `interest_submissions` table with its schema. Store the dump privately because it contains contact information.
 
-Scripts that need writable project-scoped home, npm, XDG, and temporary paths use `scripts/sites-env.sh`. The `dev` and `start` scripts honor the caller's runtime environment and keep Wrangler logs inside the checkout. The generated `.sites-runtime/` directory is disposable and ignored by Git.
+   ```sh
+   npx wrangler d1 export <database-name> --remote --table interest_submissions --output /secure/path/interest.d1-export.sql
+   ```
 
-## Included Shape
+3. Run the MySQL schema migration above, then import the trusted SQL export into the empty destination table from a shell that can reach MySQL.
 
-- edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
+   ```sh
+   npm run db:import-d1 -- /secure/path/interest.d1-export.sql
+   ```
 
-## Workspace Auth Headers
+4. Compare the imported count with the source count. Verify a test submission on the staging URL before routing public traffic to the Hostinger app. Keep the source database available through cutover verification.
 
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
+The import preserves the IDs and UTC timestamps in a single transaction and stops if the destination table already has rows. Keep the dump outside the repository and public web directories.
 
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
+## Local development and verification
 
-Treat the full name as optional and fall back to email when it is absent:
+Run `npm ci` and `npm run dev`. To exercise the persistence path locally, configure a MySQL or MariaDB database, run `npm run db:migrate`, and use the interest form at `/get-involved`.
 
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Diagnostic Commands
-
-- `npm run install:ci`: perform the one bounded lockfile install
-- `npm run dev`: start the Vite/Vinext development server
-- `npm run build`: build and validate the deployable Sites artifact
-- `npm run start`: start the built Vinext application
-- `npm test`: build, validate, and verify the rendered development-preview metadata
-- `npm run validate:artifact`: recheck an existing artifact's manifest and ESM `default.fetch` export
-- `npm run db:generate`: generate Drizzle migrations after schema changes
-
-Use build and validation commands for targeted diagnosis after a remote failure, not as part of the normal checkpoint path.
-
-The timeout defaults can be overridden for a controlled canary with `SITES_INSTALL_TIMEOUT`, `SITES_INSTALL_KILL_AFTER`, `SITES_BUILD_TIMEOUT`, and `SITES_BUILD_KILL_AFTER`. A timeout fails the command; the helpers never retry an unchanged install or build.
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+Run `npm test` to build the production app and verify its pages, links, redirects, assets, and interest API responses. After changing the table definitions in `db/schema.ts`, use `npm run db:generate` to create a migration.

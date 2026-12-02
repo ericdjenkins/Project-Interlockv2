@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
-import test from "node:test";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import test, { after, before } from "node:test";
 
 const pagePaths = ["/", "/why", "/about", "/the-pathway", "/faq", "/get-involved"];
 const expectedPageCopy = new Map([
@@ -12,32 +17,52 @@ const expectedPageCopy = new Map([
   ["/get-involved", ["Help shape the 2027 pilot.", "Where do you want to plug in?"]],
 ]);
 
-let worker;
+let server;
+let baseUrl;
 const htmlByPath = new Map();
 
-async function getWorker() {
-  if (!worker) {
-    const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-    workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-    ({ default: worker } = await import(workerUrl.href));
-  }
-  return worker;
-}
+before(async () => {
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const { port } = probe.address();
+  await new Promise((resolve, reject) => probe.close(error => error ? reject(error) : resolve()));
+  baseUrl = `http://127.0.0.1:${port}`;
 
-async function request(path, init = {}) {
-  const app = await getWorker();
-  return app.fetch(
-    new Request(`http://localhost${path}`, init),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
-  );
+  const next = fileURLToPath(new URL("../node_modules/next/dist/bin/next", import.meta.url));
+  const env = process.env.INTERLOCK_TEST_MYSQL === "1" ? process.env : {
+    ...process.env,
+    DB_USER: "",
+    DB_PASSWORD: "",
+    DB_NAME: "",
+  };
+  server = spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", String(port)], { env });
+  let logs = "";
+  server.stdout.on("data", chunk => { logs += chunk; });
+  server.stderr.on("data", chunk => { logs += chunk; });
+
+  for (let attempt = 0; attempt < 100 && server.exitCode === null; attempt++) {
+    try {
+      const response = await request("/");
+      await response.body.cancel();
+      return;
+    } catch {
+      await delay(100);
+    }
+  }
+  assert.fail(`Production server failed to start.
+${logs}`);
+});
+
+after(async () => {
+  if (server && server.exitCode === null && server.signalCode === null) {
+    const exited = once(server, "exit");
+    server.kill();
+    await exited;
+  }
+});
+
+function request(path, init = {}) {
+  return fetch(new URL(path, baseUrl), init);
 }
 
 function decodeHtml(value) {
@@ -128,8 +153,49 @@ test("required brand and audience images are present and valid PNG files", async
   ];
   for (const asset of assets) {
     const url = new URL(`../public/assets/${asset}`, import.meta.url);
-    await access(url);
-    const bytes = await readFile(url);
-    assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${asset} is not a valid PNG`);
+    const response = await request(`/assets/${asset}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^image\/png\b/);
+    const served = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual(served, await readFile(url), `${asset} differs from the checked-in image`);
+  }
+});
+
+test("serves the locally bundled font and canonical metadata", async () => {
+  const html = htmlByPath.get("/");
+  assert.match(html, /property="og:url" content="https:\/\/projectinterlock\.org"/);
+  const font = html.match(/href="([^"]+\.woff2)"/)?.[1];
+  assert.ok(font?.startsWith("/_next/static/"));
+  const response = await request(font);
+  assert.equal(response.status, 200);
+  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 4).toString(), "wOF2");
+});
+
+test("legacy pathway URLs redirect to the current pathway page", async () => {
+  for (const path of ["/programs", "/pathways"]) {
+    const response = await request(path, { redirect: "manual" });
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), "/the-pathway");
+  }
+});
+
+test("interest endpoint handles a valid submission", async () => {
+  const response = await request("/api/interest", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      role: "Student",
+      name: "Test Student",
+      email: "interest-test@example.com",
+      organization: "Test College",
+      involvement: "Interested in engineering and AI.",
+    }),
+  });
+  if (process.env.INTERLOCK_TEST_MYSQL === "1") {
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).ok, true);
+  } else {
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Interest list is unavailable." });
   }
 });
