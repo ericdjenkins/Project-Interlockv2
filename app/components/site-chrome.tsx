@@ -12,7 +12,14 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  return <footer><div className="footerBrand"><img src="/assets/project-interlock-logo.png" alt="Project Interlock" /><p>Project Interlock is preparing a 2027 pilot in Greater Boston.</p><a className="footerEmail" href="mailto:ejenkins@projectinterlock.com">ejenkins@projectinterlock.com</a><small>Expected response time: 2–3 business days.</small></div><div className="footerLinks"><div><p>Explore</p><a href="/why">Why it matters</a><a href="/about">About</a><a href="/the-pathway">The Pathway</a><a href="/faq">FAQ</a><a href="/about#roadmap">Roadmap</a></div><div><p>Connect</p><a href="/get-involved#interest-form">Interest list</a><a href="/get-involved#partners">Partners</a></div></div><div className="footerBottom"><p>© 2026 Project Interlock. Greater Boston Engineering &amp; AI Pathways.</p><p className="privacyNote">Interest-form information is used only to respond and share Project Interlock updates. We do not sell personal information.</p><a href="#top">Back to top ↑</a></div></footer>;
+  return <footer><div className="footerBrand"><img src="/assets/project-interlock-logo.png" alt="Project Interlock" /><p>Project Interlock is preparing a 2027 pilot in Greater Boston.</p><a className="footerEmail" href="mailto:ejenkins@projectinterlock.com">ejenkins@projectinterlock.com</a><small>Expected response time: 2–3 business days.</small></div><div className="footerLinks"><div><p>Explore</p><a href="/why">Why it matters</a><a href="/about">About</a><a href="/the-pathway">The Pathway</a><a href="/faq">FAQ</a><a href="/about#roadmap">Roadmap</a></div><div><p>Connect</p><a href="/get-involved#interest-form">Interest list</a><a href="/get-involved#partners">Partners</a>
+    <a href="https://www.instagram.com/projectinterlock/" aria-label="Project Interlock on Instagram" title="Project Interlock on Instagram" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44 }}>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+      </svg>
+    </a></div></div><div className="footerBottom"><p>© 2026 Project Interlock. Greater Boston Engineering &amp; AI Pathways.</p><p className="privacyNote">Interest-form information is used only to respond and share Project Interlock updates. We do not sell personal information.</p><a href="#top">Back to top ↑</a></div></footer>;
 }
 
 export function InteriorPage({ eyebrow, title, lead, children }: { eyebrow: string; title: string; lead: string; children: ReactNode }) {
