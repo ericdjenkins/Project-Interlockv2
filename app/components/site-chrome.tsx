@@ -19,6 +19,11 @@ export function SiteFooter() {
         <circle cx="12" cy="12" r="4" />
         <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
       </svg>
+    </a>
+    <a href="https://vm.tiktok.com/ZP95hQERFp4Fk-pV3A6/" aria-label="Project Interlock on TikTok" title="Project Interlock on TikTok" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44 }}>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-2.89 2.745 2.896 2.896 0 0 1-2.892-2.892 2.896 2.896 0 0 1 2.892-2.892c.298 0 .584.046.854.13V9.279a6.37 6.37 0 0 0-.854-.058 6.34 6.34 0 0 0-6.333 6.333 6.34 6.34 0 0 0 6.333 6.333 6.34 6.34 0 0 0 6.333-6.333V8.622a8.16 8.16 0 0 0 4.773 1.526V6.704c-.34 0-.674-.037-1.001-.108z" />
+      </svg>
     </a></div></div><div className="footerBottom"><p>© 2026 Project Interlock. Greater Boston Engineering &amp; AI Pathways.</p><p className="privacyNote">Interest-form information is used only to respond and share Project Interlock updates. We do not sell personal information.</p><a href="#top">Back to top ↑</a></div></footer>;
 }
 
